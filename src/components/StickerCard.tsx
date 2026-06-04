@@ -24,21 +24,24 @@ export const StickerCard: React.FC<StickerCardProps> = ({
           cardBg: 'bg-gradient-to-br from-amber-50/75 via-white/85 to-yellow-50/60 backdrop-blur-md',
           borderColor: 'border-yellow-400/40 shadow-[0_4px_20px_rgba(250,204,21,0.15)] hover:border-yellow-400',
           badgeBg: 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-900 font-black',
-          badgeText: '★ BRILHANTE'
+          badgeText: '★ BRILHANTE',
+          separatorColor: 'border-yellow-400/40 group-hover:border-yellow-400 transition-colors duration-300'
         };
       case 'rara':
         return {
           cardBg: 'bg-gradient-to-br from-indigo-50/75 via-white/85 to-blue-50/70 backdrop-blur-md',
           borderColor: 'border-blue-300/40 shadow-[0_4px_20px_rgba(0,39,118,0.08)] hover:border-blue-400',
           badgeBg: 'bg-[#002776] text-white font-extrabold',
-          badgeText: '⚡ RARA'
+          badgeText: '⚡ RARA',
+          separatorColor: 'border-blue-300/40 group-hover:border-blue-400 transition-colors duration-300'
         };
       default:
         return {
           cardBg: 'bg-white/75 backdrop-blur-md',
-          borderColor: 'border-slate-200/80 hover:border-slate-350 shadow-sm',
+          borderColor: 'border-slate-200 hover:border-slate-400 shadow-sm',
           badgeBg: 'bg-slate-200 text-slate-700 text-xs font-black border border-slate-300/35',
-          badgeText: 'COMUM'
+          badgeText: 'COMUM',
+          separatorColor: 'border-slate-200 group-hover:border-slate-300 transition-colors duration-300'
         };
     }
   };
@@ -69,7 +72,22 @@ export const StickerCard: React.FC<StickerCardProps> = ({
   return (
     <div 
       id={`sticker-card-${figurinha.id}`}
-      className={`group relative rounded-2xl border ${rarity.borderColor} ${rarity.cardBg} transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl overflow-hidden flex flex-col p-0.5`}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onViewDetails(figurinha.id);
+          const voiceNarrativa = `Selecionado figurinha ddo jogador ${figurinha.name}. Seleção ${figurinha.selection}. Preço R$ ${figurinha.price.toFixed(2)}`;
+          window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text: voiceNarrativa } }));
+        }
+      }}
+      onClick={() => {
+        const voiceNarrativa = `Inspecionando figurinha ${figurinha.name}, número da Copa ${figurinha.number}.`;
+        window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text: voiceNarrativa } }));
+        onViewDetails(figurinha.id);
+      }}
+      className={`group relative rounded-2xl border ${rarity.borderColor} ${rarity.cardBg} transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl focus:ring-4 focus:ring-[#FFDF00] overflow-hidden flex flex-col p-0.5 cursor-pointer`}
+      aria-label={`Figurinha de ${figurinha.name}, número ${figurinha.number} do ${figurinha.selection}. Preço: R$ ${figurinha.price.toFixed(2)}. Estado: ${figurinha.condition === 'nova' ? 'Perfeita' : 'Usada'}. Clique para ver detalhes.`}
     >
       {/* Dynamic Shiny Overlay for legendary cards */}
       {figurinha.rarity === 'brilhante' && (
@@ -90,6 +108,7 @@ export const StickerCard: React.FC<StickerCardProps> = ({
               onFavoriteToggle(figurinha.id, !isFavorited);
             }}
             className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition-all cursor-pointer"
+            aria-label={isFavorited ? "Remover figurinha do painel de favoritos" : "Adicionar figurinha ao painel de favoritos"}
           >
             <Star className={`w-3.5 h-3.5 ${isFavorited ? 'fill-yellow-400 text-yellow-400' : 'text-slate-400'}`} />
           </button>
@@ -97,7 +116,7 @@ export const StickerCard: React.FC<StickerCardProps> = ({
       </div>
 
       {/* Sticker main graphic container */}
-      <div className="relative mx-3 mt-0.5 bg-slate-50 rounded-xl overflow-hidden aspect-[4/5] min-h-[160px] border border-slate-200 flex flex-col justify-between p-2.5 text-slate-800">
+      <div className="relative mx-3 mt-1.5 bg-slate-50 rounded-xl overflow-hidden aspect-[4/5] min-h-[160px] border border-slate-200 flex flex-col justify-between pt-2.5 px-3 pb-3 text-slate-800">
         {/* Holographic sparkle background element */}
         {figurinha.rarity === 'brilhante' && (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,223,0,0.1),transparent_60%)] animate-pulse" />
@@ -119,7 +138,7 @@ export const StickerCard: React.FC<StickerCardProps> = ({
         </div>
 
         {/* Player Portrait mockup using high-quality sports graphic outline or initial */}
-        <div className="flex-1 flex items-center justify-center relative my-0.5">
+        <div className="flex-1 flex items-center justify-center relative my-1">
           <div className="relative">
             {/* Visual gradient light behind player silhouette */}
             <div className={`absolute -inset-2 rounded-full bg-gradient-to-r ${countryInfo.color} opacity-20 blur-md`} />
@@ -137,7 +156,7 @@ export const StickerCard: React.FC<StickerCardProps> = ({
         </div>
 
         {/* Player Name and position on sticker */}
-        <div className="text-center z-10 mb-0.5">
+        <div className="text-center z-10">
           <h4 className="text-[11px] font-extrabold text-slate-800 tracking-wide uppercase truncate leading-tight">
             {figurinha.name}
           </h4>
@@ -148,7 +167,7 @@ export const StickerCard: React.FC<StickerCardProps> = ({
       </div>
 
       {/* Pricing and Action Details section */}
-      <div className="p-3.5 pt-2 mt-auto flex flex-col gap-2 z-10 text-slate-800 bg-white/75 backdrop-blur-md rounded-b-2xl border-t border-white/20">
+      <div className={`p-3.5 pt-2 mt-auto flex flex-col gap-2 z-10 text-slate-800 bg-white/75 backdrop-blur-md rounded-b-2xl border-t border-solid ${rarity.separatorColor}`}>
         <div className="flex items-baseline justify-between">
           <div className="text-left">
             <span className="text-[9px] text-slate-400 block uppercase font-bold tracking-wider">PREÇO</span>
@@ -180,7 +199,10 @@ export const StickerCard: React.FC<StickerCardProps> = ({
             
             <button
                id={`detai-btn-${figurinha.id}`}
-               onClick={() => onViewDetails(figurinha.id)}
+               onClick={(e) => {
+                 e.stopPropagation();
+                 onViewDetails(figurinha.id);
+               }}
                className="w-full py-2 bg-[#002776] hover:bg-blue-800 text-white font-extrabold text-xs rounded-xl transition-all duration-200 cursor-pointer text-center shadow-md shadow-blue-800/10"
             >
               Ver Detalhes

@@ -12,12 +12,39 @@ import { CompradorDashboard } from './components/CompradorDashboard';
 import { VendedorDashboard } from './components/VendedorDashboard';
 import { NegotiationScreen } from './components/NegotiationScreen';
 import { AdminDashboard } from './components/AdminDashboard';
+import { CentralMelhorias } from './components/CentralMelhorias';
+import { PainelAcessibilidade, A11yConfig, playAcousticAlert } from './components/PainelAcessibilidade';
 
 // Visual icon indicators for transactional checkout alerts
 import { ShieldCheck, Info, CheckCircle, Smartphone, Award, Trophy, CreditCard } from 'lucide-react';
 
 export default function App() {
   const [state, setState] = useState<GlobalState>(() => getSavedState());
+
+  const [a11y, setA11y] = useState<A11yConfig>(() => {
+    try {
+      const stored = localStorage.getItem('minha_figurinha_a11y');
+      if (stored) return JSON.parse(stored);
+    } catch (e) {}
+    return {
+      highContrast: false,
+      textSize: 'standard',
+      dyslexicSpacing: false,
+      colorBlindFilter: 'none',
+      reduceMotion: false,
+      thickFocus: true,
+      voiceSynthesizer: false,
+      helperHints: true,
+      soundAlerts: true,
+      zoomedCromos: true
+    };
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('minha_figurinha_a11y', JSON.stringify(a11y));
+    } catch (e) {}
+  }, [a11y]);
 
   // Views options: 'landing' | 'login' | 'marketplace' | 'detail' | 'comprador' | 'vendedor' | 'negotiation' | 'admin'
   const [currentView, setCurrentView] = useState<'landing' | 'login' | 'marketplace' | 'detail' | 'comprador' | 'vendedor' | 'negotiation' | 'admin'>('landing');
@@ -65,6 +92,13 @@ export default function App() {
   const triggerToast = (text: string, type: 'success' | 'info' = 'success') => {
     setToastText(text);
     setToastType(type);
+    
+    // Auto voice announce & sound alert Integration
+    window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text } }));
+    if (a11y.soundAlerts) {
+      playAcousticAlert(type === 'success' ? 'success' : 'info');
+    }
+
     setTimeout(() => {
       setToastText(null);
     }, 4000);
@@ -310,6 +344,16 @@ export default function App() {
       className="min-h-screen font-sans text-white antialiased flex flex-col relative overflow-x-hidden"
       style={{ background: 'radial-gradient(circle at 10% 10%, #002776 0%, #009C3B 50%, #FFDF00 120%)' }}
     >
+      {/* Keyboard Accessibility: Skip Header focus facilitator */}
+      <a 
+        href="#main-content-anchor" 
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 bg-[#FFDF00] text-[#002776] px-4 py-2.5 rounded-xl text-xs font-black border-2 border-[#002776] shadow-2xl focus:ring-4 focus:ring-emerald-400"
+      >
+        Atalho: Pular para o Conteúdo de Figurinhas ⚽
+      </a>
+
+      {/* Hidden ARIA Live region announcing dynamic catalog details automatically for screen readers */}
+      <div id="a11y-live-region" className="sr-only" aria-live="polite"></div>
       
       {/* Ambient Mesh Glows */}
       <div className="absolute top-[-100px] right-[-100px] w-96 h-96 bg-blue-600 rounded-full blur-[120px] opacity-40 pointer-events-none z-0" />
@@ -324,6 +368,8 @@ export default function App() {
         onLogout={handleLogout}
         activeView={currentView}
       />
+
+      <CentralMelhorias />
 
       {/* Dynamic Toast Alerts banner element */}
       {toastText && (
@@ -584,6 +630,106 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* PAUX (Painel Universal de Acessibilidade e Facilitações) Integration Element */}
+      <PainelAcessibilidade
+        config={a11y}
+        onUpdateConfig={setA11y}
+        onTriggerToast={triggerToast}
+        activeView={currentView}
+        onNavigate={handleNavigate}
+      />
+
+      {/* Dynamic Accessible Style overrides injection based on PAUX Configuration */}
+      <style>{`
+        ${a11y.highContrast ? `
+          * {
+            border-color: #000000 !important;
+          }
+          .bg-white, .bg-slate-50, .bg-slate-100 {
+            background-color: #000000 !important;
+            color: #ffffff !important;
+          }
+          .text-slate-800, .text-slate-900, .text-slate-700, .text-slate-600 {
+            color: #ffffff !important;
+          }
+          input, select, textarea {
+            background-color: #222222 !important;
+            color: #ffffff !important;
+            border: 2px solid #ffffff !important;
+          }
+        ` : ''}
+        ${a11y.textSize === 'large' ? `
+          html, body, p, span, button, input, select, label {
+            font-size: 104% !important;
+          }
+        ` : a11y.textSize === 'huge' ? `
+          html, body, p, span, button, input, select, label {
+            font-size: 112% !important;
+          }
+        ` : ''}
+        ${a11y.dyslexicSpacing ? `
+          html, body, p, span, div, button, input, select, label {
+            letter-spacing: 0.1em !important;
+            line-height: 1.8 !important;
+            word-spacing: 0.12em !important;
+          }
+        ` : ''}
+        ${a11y.thickFocus ? `
+          *:focus-visible, input:focus, select:focus, button:focus {
+            outline: 3px solid #ffdf00 !important;
+            outline-offset: 2px !important;
+            box-shadow: 0 0 10px #ffdf00 !important;
+          }
+        ` : ''}
+        ${a11y.reduceMotion ? `
+          *, *::before, *::after {
+            animation-duration: 0.01s !important;
+            animation-delay: 0s !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01s !important;
+            scroll-behavior: auto !important;
+          }
+          .animate-bounce, .animate-bounce-slow, .animate-pulse, .animate-ping {
+            animation: none !important;
+          }
+        ` : ''}
+        ${a11y.colorBlindFilter === 'protanopia' ? `
+          body {
+            filter: url('#protanopia-filter') !important;
+          }
+        ` : ''}
+        ${a11y.colorBlindFilter === 'deuteranopia' ? `
+          body {
+            filter: url('#deuteranopia-filter') !important;
+          }
+        ` : ''}
+        ${a11y.colorBlindFilter === 'tritanopia' ? `
+          body {
+            filter: url('#tritanopia-filter') !important;
+          }
+        ` : ''}
+        ${a11y.colorBlindFilter === 'grayscale' ? `
+          body {
+            filter: grayscale(100%) !important;
+          }
+        ` : ''}
+      `}</style>
+
+      {/* SVG-based color matrix filters for client-side color-blind simulator support */}
+      <svg style={{ display: 'none' }}>
+        <defs>
+          <filter id="protanopia-filter">
+            <feColorMatrix type="matrix" values="0.567, 0.433, 0, 0, 0, 0.558, 0.442, 0, 0, 0, 0, 0.242, 0.758, 0, 0, 0, 0, 0, 1, 0" />
+          </filter>
+          <filter id="deuteranopia-filter">
+            <feColorMatrix type="matrix" values="0.625, 0.375, 0, 0, 0, 0.7, 0.3, 0, 0, 0, 0, 0.3, 0.7, 0, 0, 0, 0, 0, 1, 0" />
+          </filter>
+          <filter id="tritanopia-filter">
+            <feColorMatrix type="matrix" values="0.95, 0.05, 0, 0, 0, 0, 0.433, 0.567, 0, 0, 0, 0, 0.475, 0.525, 0, 0, 0, 0, 1, 0" />
+          </filter>
+        </defs>
+      </svg>
 
     </div>
   );

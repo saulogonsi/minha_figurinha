@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Figurinha, RarityType, ConditionType } from '../types';
 import { StickerCard } from './StickerCard';
 import { Search, Filter, RefreshCw, X, ChevronRight, Award, Trophy, ArrowUpDown } from 'lucide-react';
@@ -29,6 +29,36 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
   const [priceRange, setPriceRange] = useState<number>(75);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [sortBy, setSortBy] = useState<'recent' | 'priceAsc' | 'priceDesc' | 'rating'>('recent');
+
+  // Handle quick position keys 1 to 4 and '/' to search (Improvement #12 & #9)
+  useEffect(() => {
+    const handleKeys = (e: KeyboardEvent) => {
+      const activeTag = document.activeElement?.tagName.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+
+      if (e.key === '1') {
+        setSelectedPosition('Atacante');
+        window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text: "Filtro de Posição: Atacante" } }));
+      } else if (e.key === '2') {
+        setSelectedPosition('Meio-campo');
+        window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text: "Filtro de Posição: Meio-campo" } }));
+      } else if (e.key === '3') {
+        setSelectedPosition('Defensor');
+        window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text: "Filtro de Posição: Defensor" } }));
+      } else if (e.key === '4') {
+        setSelectedPosition('Goleiro');
+        window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text: "Filtro de Posição: Goleiro" } }));
+      } else if (e.key === '/') {
+        e.preventDefault();
+        const inp = document.getElementById('search-input-field');
+        if (inp) {
+          inp.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeys);
+    return () => window.removeEventListener('keydown', handleKeys);
+  }, []);
 
   // Promotional Banner slider
   const promoBanners = [
@@ -103,6 +133,12 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
     return result;
   }, [figurinhas, search, selectedCountry, selectedPosition, selectedRarity, selectedCondition, priceRange, onlyAvailable, sortBy]);
 
+  // Synchronise filtered figurinhas total to the auditory announcer (Improvement #14 & #18)
+  useEffect(() => {
+    const text = `Filtros de mercado atualizados. Encontramos ${filteredFigurinhas.length} figurinhas no álbum de trocas da Copa.`;
+    window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text } }));
+  }, [filteredFigurinhas.length]);
+
   const clearFilters = () => {
     setSearch('');
     setSelectedCountry('');
@@ -157,9 +193,10 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
 
           {/* Keyword search filter */}
           <div>
-            <label className="block text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1.5">
-              Nome ou Número
+            <label htmlFor="search-input-field" className="block text-[10px] uppercase font-bold tracking-widest text-[#002776] mb-1">
+              Nome ou Número do Jogador
             </label>
+            <span className="text-[9px] text-slate-400 block mb-1.5 font-medium leading-none">Pressione "/" para focar este campo rapidamente</span>
             <div className="relative">
               <input
                 id="search-input-field"
@@ -170,6 +207,36 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#002776] focus:bg-white focus:ring-2 focus:ring-[#002776]/10"
               />
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3.5" />
+            </div>
+
+            {/* Quick click popular tags / chips (UX Improvement #19) */}
+            <div className="mt-2 flex flex-wrap gap-1">
+              <span className="text-[8px] text-slate-400 font-bold mr-1 self-center">Sugestões:</span>
+              {[
+                { label: '🇧🇷 Brasil', type: 'country', val: 'Brasil' },
+                { label: '🇦🇷 Argentina', type: 'country', val: 'Argentina' },
+                { label: '✨ Brilhantes', type: 'rarity', val: 'brilhante' },
+                { label: '🏆 Neymar', type: 'search', val: 'Neymar' },
+                { label: '👑 Messi', type: 'search', val: 'Messi' }
+              ].map((tag, i) => (
+                <button
+                  key={i}
+                  onClick={() => {
+                    if (tag.type === 'country') {
+                      setSelectedCountry(tag.val);
+                    } else if (tag.type === 'rarity') {
+                      setSelectedRarity(tag.val);
+                    } else if (tag.type === 'search') {
+                      setSearch(tag.val);
+                    }
+                    window.dispatchEvent(new CustomEvent('a11y-announce', { detail: { text: `Filtro rápido ativado: ${tag.val}` } }));
+                  }}
+                  className="px-1.5 py-0.5 text-[8px] font-black uppercase rounded bg-slate-100 hover:bg-[#002776] hover:text-white border border-slate-200 text-slate-700 transition-colors cursor-pointer"
+                  title={`Buscar por ${tag.val}`}
+                >
+                  {tag.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -253,15 +320,25 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
             </div>
           </div>
 
-          {/* Prices Slider filter */}
+          {/* Prices Slider filter (Improvement #11 & #16) */}
           <div>
-            <div className="flex justify-between items-baseline mb-1">
-              <label className="block text-[10px] uppercase font-bold tracking-widest text-slate-400">
-                Preço Máximo
+            <div className="flex justify-between items-center mb-1">
+              <label htmlFor="price-range-num-input" className="block text-[10px] uppercase font-bold tracking-widest text-[#002776]">
+                Preço Máximo (R$)
               </label>
-              <span className="text-xs text-green-700 font-extrabold font-mono">
-                R$ {priceRange.toFixed(2)}
-              </span>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="text-[10px] text-slate-400 font-bold">R$</span>
+                <input
+                  id="price-range-num-input"
+                  type="number"
+                  min="2"
+                  max="150"
+                  value={priceRange}
+                  onChange={(e) => setPriceRange(Math.max(2, Math.min(150, Number(e.target.value) || 2)))}
+                  className="w-16 px-1.5 py-1 text-center text-xs text-green-700 font-extrabold font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#002776] focus:bg-white"
+                  aria-label="Digitar preço limite máximo em Reias"
+                />
+              </div>
             </div>
             <input
               id="price-range-slider"
@@ -269,13 +346,13 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
               min="2"
               max="75"
               step="1"
-              value={priceRange}
+              value={priceRange > 75 ? 75 : priceRange}
               onChange={(e) => setPriceRange(Number(e.target.value))}
               className="w-full accent-[#009C3B] cursor-pointer"
             />
             <div className="flex justify-between text-[8px] text-slate-400 font-mono mt-1">
               <span>R$ 2,00</span>
-              <span>R$ 75,00</span>
+              <span>R$ 75,00+</span>
             </div>
           </div>
 
@@ -294,8 +371,8 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
           </div>
         </aside>
 
-        {/* CONTAINER AND GRID CATALOG OR EMPTY STATES */}
-        <main className="lg:col-span-3 space-y-6">
+        {/* CONTAINER AND GRID CATALOG OR EMPTY STATES (Improvement #17 Skip-To-Content anchor) */}
+        <main id="main-content-anchor" className="lg:col-span-3 space-y-6">
           
           {/* Header of results & sorting dropdown info */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/75 backdrop-blur-md p-4 rounded-2xl border border-white/20 shadow-md text-slate-800">
