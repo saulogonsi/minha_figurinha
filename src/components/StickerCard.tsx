@@ -97,7 +97,7 @@ export const StickerCard: React.FC<StickerCardProps> = ({
       </div>
 
       {/* Sticker main graphic container */}
-      <div className="relative mx-3.5 mt-0.5 bg-slate-50 rounded-xl overflow-hidden aspect-[4/5] border border-slate-155 flex flex-col justify-between pt-2 px-3 pb-3 text-slate-800">
+      <div className="relative mx-3 mt-0.5 bg-slate-50 rounded-xl overflow-hidden aspect-[4/5] min-h-[160px] border border-slate-200 flex flex-col justify-between p-2.5 text-slate-800">
         {/* Holographic sparkle background element */}
         {figurinha.rarity === 'brilhante' && (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,223,0,0.1),transparent_60%)] animate-pulse" />
@@ -105,15 +105,15 @@ export const StickerCard: React.FC<StickerCardProps> = ({
 
         {/* Top bar with selection flag and player position */}
         <div className="flex justify-between items-center z-10">
-          <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-md border border-slate-200">
-            <span className="text-sm leading-none" role="img" aria-label={figurinha.selection}>
+          <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded-md border border-slate-200">
+            <span className="text-xs leading-none" role="img" aria-label={figurinha.selection}>
               {countryInfo.emoji}
             </span>
-            <span className="text-[9px] font-bold text-slate-700 tracking-wider uppercase">
+            <span className="text-[8px] font-bold text-slate-700 tracking-wider uppercase">
               {figurinha.selection}
             </span>
           </div>
-          <span className="text-[10px] font-mono font-bold text-[#002776] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+          <span className="text-[9px] font-mono font-bold text-[#002776] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
             {figurinha.number}
           </span>
         </div>
@@ -123,14 +123,14 @@ export const StickerCard: React.FC<StickerCardProps> = ({
           <div className="relative">
             {/* Visual gradient light behind player silhouette */}
             <div className={`absolute -inset-2 rounded-full bg-gradient-to-r ${countryInfo.color} opacity-20 blur-md`} />
-            <div className="w-14 h-14 rounded-full border border-slate-200 bg-white flex items-center justify-center overflow-hidden z-10 shadow-sm relative">
-              <span className="text-xl font-black text-slate-705 selection-none">{figurinha.name.charAt(0)}</span>
+            <div className="w-12 h-12 rounded-full border border-slate-200 bg-white flex items-center justify-center overflow-hidden z-10 shadow-sm relative">
+              <span className="text-lg font-black text-slate-700 select-none">{figurinha.name.charAt(0)}</span>
             </div>
             
             {/* Badge overlays */}
             {figurinha.sellerVerified && (
               <div className="absolute -right-1 -bottom-0.5 bg-blue-600 rounded-full p-0.5 text-white shadow-md z-20 border border-white" title="Vendedor Verificado">
-                <Shield className="w-2.5 h-2.5 fill-current" />
+                <Shield className="w-2 h-2 fill-current" />
               </div>
             )}
           </div>
@@ -138,10 +138,10 @@ export const StickerCard: React.FC<StickerCardProps> = ({
 
         {/* Player Name and position on sticker */}
         <div className="text-center z-10 mb-0.5">
-          <h4 className="text-xs font-extrabold text-slate-800 tracking-wide uppercase truncate leading-tight">
+          <h4 className="text-[11px] font-extrabold text-slate-800 tracking-wide uppercase truncate leading-tight">
             {figurinha.name}
           </h4>
-          <span className="text-[9px] text-slate-500 font-bold block mt-0.5 leading-none">
+          <span className="text-[8px] text-slate-500 font-bold block mt-0.5 leading-none">
             {figurinha.position}
           </span>
         </div>

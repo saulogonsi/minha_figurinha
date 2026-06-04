@@ -62,6 +62,19 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({
     }
   };
 
+  const getFlagEmoji = (sel: string) => {
+    switch (sel.toLowerCase()) {
+      case 'brasil': return '🇧🇷';
+      case 'argentina': return '🇦🇷';
+      case 'frança':
+      case 'franca': return '🇫🇷';
+      case 'portugal': return '🇵🇹';
+      case 'croácia':
+      case 'croacia': return '🇭🇷';
+      default: return '🏳️';
+    }
+  };
+
   const badgeInfo = getRarityTextAndBadge(figurinha.rarity);
 
   return (
@@ -118,7 +131,7 @@ export const DetailScreen: React.FC<DetailScreenProps> = ({
                 <div>
                   <span className="block text-[8px] text-gray-400 font-bold uppercase tracking-widest">SELEÇÃO</span>
                   <span className="text-white font-extrabold flex items-center gap-1.5 mt-0.5">
-                    {figurinha.selection === 'Brasil' ? '🇧🇷' : '🏳️'} {figurinha.selection}
+                    {getFlagEmoji(figurinha.selection)} {figurinha.selection}
                   </span>
                 </div>
                 <div className="text-right">
