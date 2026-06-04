@@ -1,0 +1,6 @@
+{
+  "name": "Minha Figurinha",
+  "description": "Marketplace de Figurinhas de Copa do Mundo com compra, venda e negociação.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
